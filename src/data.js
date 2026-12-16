@@ -15,11 +15,15 @@ export const streets = [
   'stop buswalk steps entry walk lot south park front truth','entry side3 side2 garden',
   'future corner garden plaza court stair east bio','plaza side side2','side stair landing join lot','join hq'
 ]
+export const wings = {
+  west:{x:-125,z:61,roof:29.5},
+  north:{x:-91,z:25,roof:29.5}
+}
 export const rooms = {
   future: [
-    {location:'328호',name:'최정민 교수 연구실'},
-    {location:'306호',name:'최정민 교수 학생 연구실'},
-    {location:'3층 A윙',name:'최정민 교수 실험실'}
+    {location:'328호',wing:'west',name:'최정민 교수 연구실'},
+    {location:'306호',wing:'north',name:'최정민 교수 학생 연구실'},
+    {location:'3층 A윙',wing:'west',name:'최정민 교수 실험실'}
   ],
   hq: [{location:'228호',name:'최정민 교수 학생 연구실'}]
 }

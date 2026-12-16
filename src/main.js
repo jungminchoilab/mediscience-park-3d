@@ -1,4 +1,4 @@
-import {places,rooms,byId,nodes,streets,groups,altitude,pathBetween,samplePath,clamp} from './data'
+import {places,rooms,wings,byId,nodes,streets,groups,altitude,pathBetween,samplePath,clamp} from './data'
 import {supported,view,mobile,render,project,resize,scale,drawRoute,pick,highlight} from './world'
 import {icon} from './icons'
 import {initGuides,layoutGuides,overview} from './room-guides'
@@ -12,7 +12,7 @@ if(!supported){
   document.querySelector('article').insertAdjacentHTML('afterbegin','<p>이 브라우저에서는 WebGL 2를 사용할 수 없어 2D 지도를 표시합니다.</p>')
 }
 const initial={...view},query=$('query'),map=$('map'),panel=$('panel')
-let category=0,selected='',rotation=false,trip=null,motion=0,frame=0,marker
+let category=0,selected='',selectedWing=null,rotation=false,trip=null,motion=0,frame=0,marker
 const point=(el,[x,y])=>{el.style.left=Math.round(x)+'px';el.style.top=Math.round(y)+'px'}
 const button=(id,name,i)=>'<button id="'+id+'" title="'+name+'" aria-label="'+name+'">'+icon(i)+'</button>'
 const badge=p=>'<i class="badge" style="--tag:'+groups[p.group][2]+'">'+icon(p.icon)+'</i>'
@@ -35,7 +35,8 @@ function label(p,rects){
   b.hidden=true
   if(trip||!focus&&(!$('names').checked||category&&category!==p.group))return
   if(!focus&&!category&&p.id==='entry'&&view.zoom<1.32)return
-  const [x,y]=project(p.x,p.z,view.mode==='3d'?p.roof:1)
+  const anchor=focus&&selectedWing||p
+  const [x,y]=project(anchor.x,anchor.z,view.mode==='3d'?anchor.roof:1)
   if(x<0||x>innerWidth||y<20||y>innerHeight)return
   b.classList.toggle('short',!focus&&p.id==='stop'&&mobile())
   if(p.id==='stop')b.childNodes[1].textContent=b.classList.contains('short')?'버스 정류장':p.name
@@ -117,7 +118,7 @@ function search(){
 }
 function closePanel(){
   if(selected)byId[selected].el.querySelector('.room-pin')?.remove()
-  panel.hidden=true;selected='';trip=null;marker=null;highlight('')
+  panel.hidden=true;selected='';selectedWing=null;trip=null;marker=null;highlight('')
   $('tip').hidden=true;drawRoute([])
   all('.endpoint,.marker').forEach(el=>el.remove());refresh()
 }
@@ -148,10 +149,11 @@ function markRoom(p,room){
   tag.textContent=room.location+' · '+room.name
   p.el.append(tag)
 }
-function select(id,room){
+function select(id,room,wing=wings[room?.wing]){
   closeSearch();closePanel();$('options').hidden=true
   if(category&&byId[id].group!==category)setCategory(0)
   const p=byId[id];selected=id;highlight(id);panel.hidden=false
+  selectedWing=wing
   if(room)markRoom(p,room)
   const link=p.url?'<a class="secondary" href="'+p.url+'" target="_blank" rel="noopener">기관 안내 '+icon('external')+'</a>':''
   panel.innerHTML='<h2>'+badge(p)+p.name+button('close','닫기','close')+'</h2>'+
@@ -160,7 +162,8 @@ function select(id,room){
   panel.scrollTop=0
   on('close',()=>{closePanel();fit()})
   on('route',()=>route(id==='stop'?'hq':'stop',id))
-  focusAt(p.x,p.z,mobile()?1.46:1.62)
+  const anchor=selectedWing||p
+  focusAt(anchor.x,anchor.z,mobile()?1.46:1.62)
 }
 function options(id){
   return places.map(p=>'<option value="'+p.id+'" '+(p.id===id?'selected':'')+'>'+p.name+'</option>').join('')
@@ -230,7 +233,7 @@ function mode(name){
 function fit(){
   view.yaw%=2*Math.PI
   if(Math.abs(view.yaw-initial.yaw)>Math.PI)view.yaw-=Math.sign(view.yaw-initial.yaw)*Math.PI*2
-  const home=overview(initial)
+  const home=previousHome=homePosition()
   fly({x:category===3?-78:home.x,z:category===3?108:home.z,zoom:category===3?1.2:1,yaw:view.mode==='2d'?0:category===3?.04:initial.yaw,pitch:initial.pitch})
 }
 function showGuide(tab){
@@ -259,7 +262,7 @@ function initOptions(){
   on('default',()=>{
     $('names').checked=$('alt').checked=true;$('contour').checked=false
     all('[data-factor]').forEach(b=>b.classList.toggle('active',b.dataset.factor==='1'))
-    closePanel();setCategory(0);Object.assign(view,initial,overview(initial));mode(initial.mode);setRotate(false);$('options').hidden=true
+    closePanel();setCategory(0);previousHome=overview(initial);Object.assign(view,initial,previousHome);mode(initial.mode);setRotate(false);$('options').hidden=true
   })
 }
 function setRotate(next){
@@ -334,11 +337,26 @@ function key(e){
   if('qe'.includes(e.key.toLowerCase())){motion++;view.yaw+=e.key.toLowerCase()==='q'?-.16:.16;refresh()}
   if(['+','=','-'].includes(e.key))zoom(e.key==='-'?.82:1.22)
 }
-let previousHome=overview(initial)
+function homePosition(){
+  return overview(view.mode==='2d'?{...initial,mode:'2d',yaw:0}:initial)
+}
+let previousHome=homePosition()
+function isHome(){
+  return view.zoom===1&&!selected&&!trip&&Math.hypot(view.x-previousHome.x,view.z-previousHome.z)<.01
+}
+function switchMode(name){
+  const center=isHome()
+  mode(name)
+  if(name==='2d')view.yaw=0
+  if(!center)return
+  view.yaw=name==='2d'?0:initial.yaw
+  previousHome=homePosition()
+  Object.assign(view,previousHome)
+}
 function resizeMap(){
-  const atHome=view.zoom===1&&!selected&&!trip&&Math.hypot(view.x-previousHome.x,view.z-previousHome.z)<.01
+  const atHome=isHome()
   resize()
-  previousHome=overview(initial)
+  previousHome=homePosition()
   if(atHome)Object.assign(view,previousHome)
   if(trip)frameRoute()
   refresh()
@@ -354,7 +372,7 @@ function initMap(){
   on('north',()=>fly({yaw:Math.round(view.yaw/Math.PI/2)*Math.PI*2}))
   on('fit',()=>{closePanel();closeSearch();setRotate(false);fit()})
   on('rotate',()=>setRotate(!rotation))
-  all('[data-mode]').forEach(b=>b.onclick=()=>{mode(b.dataset.mode);if(view.mode==='2d')view.yaw=0})
+  all('[data-mode]').forEach(b=>b.onclick=()=>switchMode(b.dataset.mode))
 }
 initButtons();initGuide();initOptions();initMap()
 initGuides($('labels'),select,badge,elevation)

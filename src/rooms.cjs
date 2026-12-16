@@ -44,12 +44,16 @@ async function verifyOverview(page){
   const rows=page.locator('.guide-room:visible')
   await rows.first().waitFor()
   assert.equal(await rows.count(),4)
+  const west=page.locator('[data-wing=west] .guide-room b')
+  assert.deepEqual(await west.allTextContents(),['328호','3층 A윙'])
+  assert.equal(await page.locator('[data-wing=north] .guide-room b').innerText(),'306호')
+  assert.equal(await page.locator('[data-wing=hq] .guide-room b').innerText(),'228호')
   for(const i of [0,2,4,3]){
     const [,building,location,name]=checks[i]
     const row=rows.filter({hasText:location})
     const group=page.locator('.room-guide').filter({hasText:location})
     assert((await group.locator('.guide-title').innerText()).includes(building))
-    assert.equal(await row.locator('span').innerText(),name)
+    assert.equal(await row.locator('span').textContent(),name)
     await row.click()
     assert.equal(await page.locator('.directory .match dt').innerText(),location)
     assert.equal(await page.locator('.directory .match dd').innerText(),name)
