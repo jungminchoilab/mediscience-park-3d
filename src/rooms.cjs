@@ -4,12 +4,12 @@ const {pathToFileURL}=require('node:url')
 const url=process.argv[2]||pathToFileURL('../docs/index.html').href
 const future='정몽구 미래의학관'
 const checks=[
-  ['정몽구관 328호',future,'328호','choi Lab'],
-  ['CHOILAB',future,'328호','choi Lab'],
-  ['306',future,'306호','학생 연구실'],
-  ['의료원본부 228호','의료원본부','228호','학생 연구실'],
-  ['정몽구관 3층 A윙',future,'3층 A윙','실험실'],
-  ['실험실',future,'3층 A윙','실험실']
+  ['정몽구관 328호',future,'328호','최정민 교수 연구실'],
+  ['최정민 교수 연구실',future,'328호','최정민 교수 연구실'],
+  ['306',future,'306호','최정민 교수 학생 연구실'],
+  ['의료원본부 228호','의료원본부','228호','최정민 교수 학생 연구실'],
+  ['정몽구관 3층 A윙',future,'3층 A윙','최정민 교수 실험실'],
+  ['실험실',future,'3층 A윙','최정민 교수 실험실']
 ]
 async function verifyRoom(page,[query,building,location,name]){
   await page.fill('#query',query)
@@ -24,6 +24,10 @@ async function verifyRoom(page,[query,building,location,name]){
   assert.equal(await page.locator('.directory dd').count(),building===future?3:1)
 }
 async function verifySearch(page,width){
+  await page.fill('#query','최정민')
+  assert.deepEqual(await page.locator('#results small').allInnerTexts(),[
+    future+' · 328호',future+' · 306호',future+' · 3층 A윙','의료원본부 · 228호'
+  ])
   await page.fill('#query','학생 연구실')
   assert.deepEqual(await page.locator('#results small').allInnerTexts(),[future+' · 306호','의료원본부 · 228호'])
   await page.locator('#results button').last().click()

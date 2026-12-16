@@ -17,11 +17,11 @@ export const streets = [
 ]
 export const rooms = {
   future: [
-    {location:'328호',name:'choi Lab'},
-    {location:'306호',name:'학생 연구실'},
-    {location:'3층 A윙',name:'실험실'}
+    {location:'328호',name:'최정민 교수 연구실'},
+    {location:'306호',name:'최정민 교수 학생 연구실'},
+    {location:'3층 A윙',name:'최정민 교수 실험실'}
   ],
-  hq: [{location:'228호',name:'학생 연구실'}]
+  hq: [{location:'228호',name:'최정민 교수 학생 연구실'}]
 }
 export const places = [
   ['future','정몽구 미래의학관',1,-103,26,28,'flask','백신혁신센터 호림관 정몽구관','두 동이 중앙 광장을 감싸는 연구동입니다. 백신혁신센터는 5층에 있습니다.','https://vick.korea.ac.kr/kr/intro/contact.html'],
