@@ -3,6 +3,7 @@ const assert=require('node:assert/strict')
 const {pathToFileURL}=require('node:url')
 const url=process.argv[2]||pathToFileURL('../docs/index.html').href
 const future='정몽구 미래의학관'
+const address=location=>({'328호':'A윙 · 328호','306호':'B윙 · 306호'}[location]||location)
 const checks=[
   ['정몽구관 328호',future,'328호','최정민 교수 연구실'],
   ['최정민 교수 연구실',future,'328호','최정민 교수 연구실'],
@@ -15,28 +16,28 @@ async function verifyRoom(page,[query,building,location,name]){
   await page.fill('#query',query)
   const result=page.locator('#results button')
   assert.equal(await result.count(),1,query)
-  assert.equal(await result.locator('small').innerText(),building+' · '+location)
+  assert.equal(await result.locator('small').innerText(),building+' · '+address(location))
   await result.click()
   await page.locator('.room-pin').waitFor()
   assert.equal(await page.locator('.room-pin').innerText(),location+' · '+name)
-  assert.equal(await page.locator('.directory .match dt').innerText(),location)
+  assert.equal(await page.locator('.directory .match dt').innerText(),address(location))
   assert.equal(await page.locator('.directory .match dd').innerText(),name)
   assert.equal(await page.locator('.directory dd').count(),building===future?3:1)
 }
 async function verifySearch(page,width){
   await page.fill('#query','최정민')
   assert.deepEqual(await page.locator('#results small').allInnerTexts(),[
-    future+' · 328호',future+' · 306호',future+' · 3층 A윙','의료원본부 · 228호'
+    future+' · A윙 · 328호',future+' · B윙 · 306호',future+' · 3층 A윙','의료원본부 · 228호'
   ])
   await page.fill('#query','학생 연구실')
-  assert.deepEqual(await page.locator('#results small').allInnerTexts(),[future+' · 306호','의료원본부 · 228호'])
+  assert.deepEqual(await page.locator('#results small').allInnerTexts(),[future+' · B윙 · 306호','의료원본부 · 228호'])
   await page.locator('#results button').last().click()
   await page.locator('#route').click()
   assert.equal(await page.inputValue('#end'),'hq')
   await page.locator('#fit').click()
   await page.fill('#query','정몽구관')
   await page.keyboard.press('Enter')
-  assert.deepEqual(await page.locator('.directory dt').allInnerTexts(),['328호','306호','3층 A윙'])
+  assert.deepEqual(await page.locator('.directory dt').allInnerTexts(),['A윙 · 328호','B윙 · 306호','3층 A윙'])
   assert.equal(await page.locator('.room-pin').count(),0)
   assert(await page.locator('#panel').evaluate(el=>el.scrollWidth<=el.clientWidth),width)
 }
@@ -55,7 +56,7 @@ async function verifyOverview(page){
     assert((await group.locator('.guide-title').innerText()).includes(building))
     assert.equal(await row.locator('span').textContent(),name)
     await row.click()
-    assert.equal(await page.locator('.directory .match dt').innerText(),location)
+    assert.equal(await page.locator('.directory .match dt').innerText(),address(location))
     assert.equal(await page.locator('.directory .match dd').innerText(),name)
     await page.locator('#close').click()
     await rows.first().waitFor()

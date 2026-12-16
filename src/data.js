@@ -16,8 +16,8 @@ export const streets = [
   'future corner garden plaza court stair east bio','plaza side side2','side stair landing join lot','join hq'
 ]
 export const wings = {
-  west:{x:-125,z:61,roof:29.5},
-  north:{x:-91,z:25,roof:29.5}
+  west:{letter:'A',side:'내부순환로 쪽',sideEn:'Inner Ring Road',x:-125,z:61,roof:29.5},
+  north:{letter:'B',side:'동화바이오관 쪽',sideEn:'Dongwha Bio Hall',x:-91,z:25,roof:29.5}
 }
 export const rooms = {
   future: [

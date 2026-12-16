@@ -1,3 +1,4 @@
+import {english,applyLanguage,t,placeName,shortName,description,categoryName,placeAliases,roomLabel,roomNumber,roomAddress,roomAliases,wingName,wingSide,wingTag} from './language'
 import {places,rooms,wings,byId,nodes,streets,groups,altitude,pathBetween,samplePath,clamp} from './data'
 import {supported,view,mobile,render,project,resize,scale,drawRoute,pick,highlight} from './world'
 import {icon} from './icons'
@@ -8,26 +9,28 @@ const on=(id,fn)=>$(id).onclick=fn
 if(!supported){
   Object.assign(view,{mode:'2d',yaw:0})
   all('[data-mode]:not([data-mode="2d"]),#contour').forEach(el=>el.disabled=true)
-  document.querySelector('[data-mode="3d"]').title='이 브라우저에서는 WebGL 2를 사용할 수 없습니다.'
-  document.querySelector('article').insertAdjacentHTML('afterbegin','<p>이 브라우저에서는 WebGL 2를 사용할 수 없어 2D 지도를 표시합니다.</p>')
+  const mode3D=document.querySelector('[data-mode="3d"]')
+  mode3D.title='이 브라우저에서는 WebGL 2를 사용할 수 없습니다.'
+  mode3D.dataset.enTitle='WebGL 2 is unavailable in this browser.'
+  document.querySelector('article').insertAdjacentHTML('afterbegin','<p data-en="This browser does not support WebGL 2. The map is shown in 2D.">이 브라우저에서는 WebGL 2를 사용할 수 없어 2D 지도를 표시합니다.</p>')
 }
 const initial={...view},query=$('query'),map=$('map'),panel=$('panel')
-let category=0,selected='',selectedWing=null,rotation=false,trip=null,motion=0,frame=0,marker
+let category=0,selected='',selectedWing=null,selectedRoom=null,rotation=false,trip=null,motion=0,frame=0,marker
 const point=(el,[x,y])=>{el.style.left=Math.round(x)+'px';el.style.top=Math.round(y)+'px'}
 const button=(id,name,i)=>'<button id="'+id+'" title="'+name+'" aria-label="'+name+'">'+icon(i)+'</button>'
 const badge=p=>'<i class="badge" style="--tag:'+groups[p.group][2]+'">'+icon(p.icon)+'</i>'
 const elevation=p=>Math.round(altitude(p.x,p.z))+' m'
 function initButtons(){
   all('[data-i]').forEach(el=>{el.innerHTML=icon(el.dataset.i);if(el.title)el.setAttribute('aria-label',el.title)})
-  groups.forEach(([text,i,color],n)=>{
+  groups.forEach(([,i,color],n)=>{
     const b=document.createElement('button');b.style.setProperty('--tag',color)
-    b.innerHTML=icon(i)+text;b.onclick=()=>filter(n);$('filters').append(b)
+    b.innerHTML=icon(i)+categoryName(n);b.onclick=()=>filter(n);$('filters').append(b)
   })
   for(const p of places){
     const b=document.createElement('button')
     b.className='pin';b.style.setProperty('--tag',groups[p.group][2])
-    b.innerHTML=badge(p)+p.name+'<small>'+elevation(p)+'</small>'
-    b.onclick=()=>select(p.id);$('labels').append(b);p.el=b
+    b.innerHTML=badge(p)+shortName(p)+'<small>'+elevation(p)+'</small>'
+    b.onclick=()=>select(p.id,null,p.id===selected?selectedWing:null);$('labels').append(b);p.el=b
   }
 }
 function label(p,rects){
@@ -39,7 +42,7 @@ function label(p,rects){
   const [x,y]=project(anchor.x,anchor.z,view.mode==='3d'?anchor.roof:1)
   if(x<0||x>innerWidth||y<20||y>innerHeight)return
   b.classList.toggle('short',!focus&&p.id==='stop'&&mobile())
-  if(p.id==='stop')b.childNodes[1].textContent=b.classList.contains('short')?'버스 정류장':p.name
+  if(p.id==='stop')b.childNodes[1].textContent=b.classList.contains('short')?t('버스 정류장','Bus stop'):placeName(p)
   b.hidden=false
   b.querySelector('small').hidden=!$('alt').checked
   const margin=b.offsetWidth/2+4
@@ -91,16 +94,18 @@ function closeSearch(){
 const normalize=s=>s.toLowerCase().replace(/[\s·-]/g,'').replace('의료원본후','의료원본부')
 function roomMatches(p,text){
   if(!text||!rooms[p.id])return []
-  const names=[p.name,...p.alias.split(' ')].map(normalize)
+  const names=placeAliases(p).map(normalize).sort((a,b)=>b.length-a.length)
   const prefix=names.find(name=>text.startsWith(name))
   const term=prefix?text.slice(prefix.length):text
   if(!term)return []
-  return rooms[p.id].filter(({location,name})=>
-    normalize(location+name).includes(term)||normalize(name+location).includes(term))
+  return rooms[p.id].filter(room=>{
+    const aliases=roomAliases(room).map(normalize)
+    return aliases.some(a=>a.includes(term)||term.startsWith(a)&&aliases.includes(term.slice(a.length)))
+  })
 }
 function result(p,room){
   const b=document.createElement('button')
-  const title=room?'<span>'+room.name+'<small>'+p.name+' · '+room.location+'</small></span>':p.name+'<small>'+groups[p.group][0]+'</small>'
+  const title=room?'<span>'+roomLabel(room)+'<small>'+shortName(p)+' · '+roomAddress(room)+'</small></span>':placeName(p)+'<small>'+categoryName(p.group)+'</small>'
   b.innerHTML=badge(p)+title
   b.onclick=()=>select(p.id,room)
   $('results').append(b)
@@ -110,14 +115,19 @@ function search(){
   results.hidden=false;results.replaceChildren();$('clear').hidden=false
   $('options').hidden=true;document.querySelector('kbd').hidden=true
   for(const p of places){
-    if(normalize(p.name+p.alias+groups[p.group][0]).includes(text))result(p)
+    if(placeAliases(p).some(name=>normalize(name).includes(text)))result(p)
     for(const room of roomMatches(p,text))result(p,room)
   }
-  if(!results.children.length)results.innerHTML='<p>일치하는 장소가 없습니다. 다른 이름으로 검색해 보세요.</p>'
+  if(!results.children.length)results.innerHTML='<p>'+t('일치하는 장소가 없습니다. 다른 이름으로 검색해 보세요.','No matches. Try another name or room number.')+'</p>'
   refresh()
 }
 function closePanel(){
-  if(selected)byId[selected].el.querySelector('.room-pin')?.remove()
+  if(selected){
+    const pin=byId[selected].el
+    pin.querySelector('.room-pin')?.remove()
+    pin.childNodes[1].textContent=shortName(byId[selected])
+  }
+  selectedRoom=null
   panel.hidden=true;selected='';selectedWing=null;trip=null;marker=null;highlight('')
   $('tip').hidden=true;drawRoute([])
   all('.endpoint,.marker').forEach(el=>el.remove());refresh()
@@ -140,13 +150,13 @@ function focusAt(x,z,zoom){
 function directory(id,room){
   if(!rooms[id])return ''
   const rows=rooms[id].map(item=>
-    '<div class="'+(item===room?'match':'')+'"><dt>'+item.location+'</dt><dd>'+item.name+'</dd></div>')
-  return '<dl class="directory" aria-label="호실 안내">'+rows.join('')+'</dl>'
+    '<div class="'+(item===room?'match':'')+'"><dt>'+roomAddress(item)+'</dt><dd>'+roomLabel(item)+'</dd></div>')
+  return '<dl class="directory" aria-label="'+t('호실 안내','Room directory')+'">'+rows.join('')+'</dl>'
 }
 function markRoom(p,room){
   const tag=document.createElement('span')
   tag.className='room-pin'
-  tag.textContent=room.location+' · '+room.name
+  tag.textContent=roomNumber(room)+' · '+roomLabel(room,true)
   p.el.append(tag)
 }
 function select(id,room,wing=wings[room?.wing]){
@@ -154,36 +164,48 @@ function select(id,room,wing=wings[room?.wing]){
   if(category&&byId[id].group!==category)setCategory(0)
   const p=byId[id];selected=id;highlight(id);panel.hidden=false
   selectedWing=wing
-  if(room)markRoom(p,room)
-  const link=p.url?'<a class="secondary" href="'+p.url+'" target="_blank" rel="noopener">기관 안내 '+icon('external')+'</a>':''
-  panel.innerHTML='<h2>'+badge(p)+p.name+button('close','닫기','close')+'</h2>'+
-    '<small>'+groups[p.group][0]+'　·　지면 고도 약 '+elevation(p)+'</small>'+directory(id,room)+'<p>'+p.desc+'</p>'+
-    '<div class="actions"><button class="primary" id="route">'+icon('route')+'도보 경로</button>'+link+'</div>'
-  panel.scrollTop=0
-  on('close',()=>{closePanel();fit()})
-  on('route',()=>route(id==='stop'?'hq':'stop',id))
+  selectedRoom=room
+  showPlace(p,room,wing)
   const anchor=selectedWing||p
   focusAt(anchor.x,anchor.z,mobile()?1.46:1.62)
 }
+function showPlace(p,room,wing){
+  if(wing)p.el.childNodes[1].textContent=shortName(p)+' · '+wingName(wing)
+  if(room)markRoom(p,room)
+  const link=p.url?'<a class="secondary" href="'+p.url+'" target="_blank" rel="noopener">'+t('기관 안내','Website')+icon('external')+'</a>':''
+  const detail=wing?wingSide(wing):categoryName(p.group)
+  panel.innerHTML='<h2>'+badge(p)+'<span>'+placeName(p)+'</span>'+wingTag(wing)+button('close',t('닫기','Close'),'close')+'</h2>'+
+    '<small>'+detail+'　·　'+t('지면 고도 약 ','Elevation ≈ ')+elevation(p)+'</small>'+directory(p.id,room)+'<p>'+description(p)+'</p>'+
+    '<div class="actions"><button class="primary" id="route">'+icon('route')+t('도보 경로','Walking route')+'</button>'+link+'</div>'
+  panel.scrollTop=0
+  on('close',()=>{closePanel();fit()})
+  on('route',()=>route(p.id==='stop'?'hq':'stop',p.id))
+}
 function options(id){
-  return places.map(p=>'<option value="'+p.id+'" '+(p.id===id?'selected':'')+'>'+p.name+'</option>').join('')
+  return places.map(p=>'<option value="'+p.id+'" '+(p.id===id?'selected':'')+'>'+placeName(p)+'</option>').join('')
 }
 function route(start,end){
   closePanel();panel.hidden=false
   mode('2d')
   view.yaw=0
-  const samples=samplePath(pathBetween(start,end)),len=samples.at(-1).s
-  trip={start,end,samples}
-  panel.innerHTML='<h2>도보 경로'+button('close','경로 닫기','close')+'</h2><div class="pair">'+
-    '<label>출발<select id="start">'+options(start)+'</select></label>'+button('swap','출발지와 도착지 바꾸기','swap')+
-    '<label>도착<select id="end">'+options(end)+'</select></label></div>'+
-    '<strong>약 '+Math.max(1,Math.ceil(len/70))+'분　·　'+Math.round(len)+' m</strong>'+
-    '<small id="height"></small><canvas id="graph" width="640" height="140" aria-label="도보 구간 고도 그래프"></canvas>'+
-    '<small>출입구와 보행로를 추정한 경로입니다. 계단과 출입 제한은 현장 안내를 확인하세요.</small>'
+  trip={start,end,samples:samplePath(pathBetween(start,end))}
+  showRoute()
+  drawRoute(trip.samples);frameRoute()
+}
+function showRoute(){
+  const {start,end,samples}=trip,len=samples.at(-1).s
+  const minutes=Math.max(1,Math.ceil(len/70))
+  panel.innerHTML='<h2>'+t('도보 경로','Walking route')+button('close',t('경로 닫기','Close route'),'close')+'</h2><div class="pair">'+
+    '<label>'+t('출발','From')+'<select id="start">'+options(start)+'</select></label>'+button('swap',t('출발지와 도착지 바꾸기','Swap start and destination'),'swap')+
+    '<label>'+t('도착','To')+'<select id="end">'+options(end)+'</select></label></div>'+
+    '<strong>'+t('약 '+minutes+'분','About '+minutes+' min')+'　·　'+Math.round(len)+' m</strong>'+
+    '<small id="height"></small><canvas id="graph" width="640" height="140" aria-label="'+t('도보 구간 고도 그래프','Route elevation profile')+'"></canvas>'+
+    '<small>'+t('출입구와 보행로를 추정한 경로입니다. 계단과 출입 제한은 현장 안내를 확인하세요.','Entrances and paths are approximate. Check signs for stairs and access restrictions.')+'</small>'
   on('swap',()=>route(end,start));on('close',()=>select(end))
   $('start').onchange=e=>route(e.target.value,e.target.value===end?start:end)
   $('end').onchange=e=>route(e.target.value===start?end:start,e.target.value)
-  routeLabels();graph(samples);drawRoute(samples);frameRoute()
+  all('.endpoint,.marker').forEach(el=>el.remove())
+  routeLabels();graph(samples)
 }
 function frameRoute(){
   const {samples}=trip
@@ -196,9 +218,9 @@ function frameRoute(){
   focusAt(mid(xs),mid(zs),zoom)
 }
 function routeLabels(){
-  for(const [i,t] of ['출발','도착',''].entries()){
-    const el=document.createElement('div');el.className=t?'endpoint':'marker'
-    el.textContent=t;el.id='point'+i;el.hidden=!t;$('labels').append(el)
+  for(const [i,caption] of [t('출발','Start'),t('도착','End'),''].entries()){
+    const el=document.createElement('div');el.className=caption?'endpoint':'marker'
+    el.textContent=caption;el.id='point'+i;el.hidden=!caption;$('labels').append(el)
   }
 }
 function updateTrip(){
@@ -210,15 +232,15 @@ function graph(samples){
   const el=$('graph'),ctx=el.getContext('2d'),hs=samples.map(p=>p.h)
   const min=Math.floor(Math.min(...hs)),max=Math.ceil(Math.max(...hs)),length=samples.at(-1).s
   const y=p=>118-(p.h-min)/Math.max(1,max-min)*95
-  const caption='지면 고도　'+hs[0].toFixed(1)+' m → '+hs.at(-1).toFixed(1)+' m'
+  const caption=t('지면 고도　','Elevation　')+hs[0].toFixed(1)+' m → '+hs.at(-1).toFixed(1)+' m'
   $('height').textContent=caption
   ctx.beginPath();samples.forEach(p=>ctx.lineTo(640*p.s/length,y(p)))
   ctx.strokeStyle='#a11542';ctx.lineWidth=4;ctx.stroke()
   ctx.lineTo(640,140);ctx.lineTo(0,140);ctx.fillStyle='#a1154218';ctx.fill()
   el.onpointermove=el.onpointerdown=e=>{
-    const t=clamp(e.offsetX/el.clientWidth,0,1)
-    marker=samples.find(p=>p.s>=t*length)||samples.at(-1)
-    $('point2').hidden=false;$('height').textContent=Math.round(marker.s)+' m 지점　·　해발 '+marker.h.toFixed(1)+' m';refresh()
+    const fraction=clamp(e.offsetX/el.clientWidth,0,1)
+    marker=samples.find(p=>p.s>=fraction*length)||samples.at(-1)
+    $('point2').hidden=false;$('height').textContent=Math.round(marker.s) +t(' m 지점　·　해발 ',' m　·　Elevation ')+marker.h.toFixed(1)+' m';refresh()
   }
   el.onpointerleave=()=>{$('point2').hidden=true;$('height').textContent=caption}
 }
@@ -312,7 +334,7 @@ function pointerMove(e){
 function probe(e){
   const p=pick(e.x,e.y,true)
   if(!p)return
-  const tip=$('tip');tip.hidden=false;tip.textContent='해발 약 '+altitude(p.x,p.z).toFixed(1)+' m'
+  const tip=$('tip');tip.hidden=false;tip.textContent=t('해발 약 ','Elevation ≈ ')+altitude(p.x,p.z).toFixed(1)+' m'
   point(tip,[clamp(e.x,65,innerWidth-65),e.y-10])
 }
 function pointerUp(e){
@@ -374,6 +396,25 @@ function initMap(){
   on('rotate',()=>setRotate(!rotation))
   all('[data-mode]').forEach(b=>b.onclick=()=>switchMode(b.dataset.mode))
 }
+function changeLanguage(en){
+  if(en===english)return
+  applyLanguage(en)
+  const url=new URL(location.href)
+  if(en)url.searchParams.set('lang','en')
+  else url.searchParams.delete('lang')
+  if(location.protocol.startsWith('http'))history.replaceState(null,'',url)
+  $('filters').replaceChildren()
+  for(const p of places)p.el.remove()
+  initButtons();setCategory(category)
+  initGuides($('labels'),select,badge,elevation)
+  if(selected)showPlace(byId[selected],selectedRoom,selectedWing)
+  if(trip)showRoute()
+  if(!$('results').hidden)search()
+  $('tip').hidden=true
+  resizeMap()
+}
+applyLanguage(english)
+all('[data-lang]').forEach(b=>b.onclick=()=>changeLanguage(b.dataset.lang==='en'))
 initButtons();initGuide();initOptions();initMap()
 initGuides($('labels'),select,badge,elevation)
 Object.assign(view,previousHome)

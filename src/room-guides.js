@@ -1,3 +1,4 @@
+import {t,shortName,placeName,wingTag,wingName,wingSide,roomNumber,roomLabel} from './language'
 import {rooms,wings,byId,groups,clamp,altitude} from './data'
 import {project,view,scale} from './world'
 
@@ -9,7 +10,7 @@ const bounds=id=>document.getElementById(id).getBoundingClientRect()
 function addRoom(box,id,room,select){
   const row=document.createElement('button')
   row.className='guide-room'
-  row.innerHTML='<b>'+room.location+'</b><span>'+room.name+'</span>'
+  row.innerHTML='<b>'+roomNumber(room)+'</b><span>'+roomLabel(room,true)+'</span>'
   row.onclick=()=>select(id,room)
   box.append(row)
 }
@@ -17,16 +18,20 @@ function makeGuide(place,wing,select,badge,elevation){
   const box=document.createElement('section')
   box.className='room-guide';box.hidden=true
   box.dataset.building=place.id;box.dataset.wing=wing||place.id
-  const side={west:' 내부순환로 쪽',north:' 동화바이오관 쪽'}[wing]||''
-  box.setAttribute('aria-label',place.name+side+' 호실 안내')
+  const info=wings[wing]
+  const side=info?' '+wingName(info)+' · '+wingSide(info):''
+  const heading=info?shortName(place)+wingTag(info)+'<span class="wing-side">'+wingSide(info)+'</span>':badge(place)+placeName(place)
+  box.setAttribute('aria-label',placeName(place)+side+t(' 호실 안내',' room directory'))
   box.style.setProperty('--tag',groups[place.group][2])
-  box.innerHTML='<i class="guide-line"></i><button class="guide-title">'+badge(place)+place.name+'<small>'+elevation(place)+'</small></button>'
+  box.innerHTML='<i class="guide-line"></i><button class="guide-title">'+heading+'<small>'+elevation(place)+'</small></button>'
   const title=box.querySelector('button')
-  title.setAttribute('aria-label',place.name+side)
+  title.setAttribute('aria-label',placeName(place)+side)
   title.onclick=()=>select(place.id,null,wings[wing])
   return {box,place,anchor:wings[wing]||place,line:box.firstChild}
 }
 export function initGuides(container,select,badge,elevation){
+  for(const guide of guides)guide.box.remove()
+  guides.length=0
   for(const [id,items] of Object.entries(rooms)){
     for(const wing of new Set(items.map(item=>item.wing))){
       const guide=makeGuide(byId[id],wing,select,badge,elevation)

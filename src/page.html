@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#981436"><title>고려대학교 메디사이언스파크 3D 지도</title>
+<meta name="theme-color" content="#981436"><title data-en="Korea University MediScience Park 3D Map">고려대학교 메디사이언스파크 3D 지도</title>
 <meta name="description" content="고려대학교 정릉캠퍼스의 주요 건물과 주변 시설을 검색하고, 지형과 예상 도보 경로를 확인할 수 있는 비공식 안내 지도입니다.">
 <link rel="canonical" href="https://jungminchoilab.github.io/mediscience-park-3d/">
 <meta property="og:type" content="website">
@@ -25,53 +25,54 @@
 <section id="searchbox" class="paper">
 <header>
 <svg id="shield" viewBox="0 0 38 44" aria-hidden="true"><path fill="#991737" d="M1 2h36v18Q37 34 19 43 1 34 1 20Z"/><path stroke="white" d="M3 4h32v16q0 12-16 21Q3 32 3 20Z" stroke-width=".85"/><text x="19" y="21" font-size="17" font-weight="bold" text-anchor="middle" font-family="Georgia,serif" fill="white">KU</text><text x="19" y="30" font-size="7" font-weight="bold" text-anchor="middle" font-family="Georgia,serif" fill="white">1905</text></svg>
-<h1>고려대학교<span>메디사이언스파크</span></h1>
-<button id="menu" data-i="menu" title="전체 장소 목록"></button>
+<h1><b data-en="Korea University">고려대학교</b><span data-en="MediScience Park">메디사이언스파크</span></h1>
+<button id="menu" data-i="menu" data-en-title="All places" title="전체 장소 목록"></button>
 </header>
-<div class="field"><i data-i="search"></i><input id="query" autocomplete="off" placeholder="건물명, 호실, 연구실 검색" aria-label="장소 검색"><kbd>/</kbd><button id="clear" title="검색창 닫기" data-i="close" hidden></button></div>
+<div class="field"><i data-i="search"></i><input id="query" autocomplete="off" placeholder="건물명, 호실, 연구실 검색" aria-label="장소 검색"><kbd>/</kbd><button id="clear" data-en-title="Close search" title="검색창 닫기" data-i="close" hidden></button></div>
 <div id="results" hidden></div>
 </section>
 <section id="panel" class="paper" hidden></section>
 <div id="top">
-<div class="paper modes"><button data-mode="2d"><i data-i="map"></i>2D</button><button data-mode="3d" class="active"><i data-i="cube"></i>3D</button><button data-mode="terrain"><i data-i="hill"></i>지형</button></div>
-<button class="paper" id="settings" data-i="layers" title="지도 표시 설정"></button>
-<button class="paper" id="help" data-i="help" title="지도 사용법"></button>
+<div class="paper languages" role="group" aria-label="언어 / Language"><button data-lang="ko" lang="ko" aria-label="한국어">한</button><button data-lang="en" lang="en" aria-label="English">EN</button></div>
+<div class="paper modes"><button data-mode="2d"><i data-i="map"></i>2D</button><button data-mode="3d" class="active"><i data-i="cube"></i>3D</button><button data-mode="terrain"><i data-i="hill"></i><span data-en="Terrain">지형</span></button></div>
+<button class="paper" id="settings" data-i="layers" data-en-title="Map settings" title="지도 표시 설정"></button>
+<button class="paper" id="help" data-i="help" data-en-title="Help" title="지도 사용법"></button>
 </div>
-<section id="options" hidden class="paper"><h2>지도 표시<button title="설정 닫기" data-i="close" id="hideOptions"></button></h2>
-<label>장소 이름<input type="checkbox" id="names" checked></label>
-<label>지면 고도<input type="checkbox" id="alt" checked></label>
-<label>등고선 5 m<input type="checkbox" id="contour"></label>
-<label>지도 기울기<output id="degrees"></output></label>
+<section id="options" hidden class="paper"><h2><span data-en="Map settings">지도 표시</span><button data-en-title="Close settings" title="설정 닫기" data-i="close" id="hideOptions"></button></h2>
+<label><span data-en="Place labels">장소 이름</span><input type="checkbox" id="names" checked></label>
+<label><span data-en="Ground elevation">지면 고도</span><input type="checkbox" id="alt" checked></label>
+<label><span data-en="5 m contours">등고선 5 m</span><input type="checkbox" id="contour"></label>
+<label><span data-en="Map tilt">지도 기울기</span><output id="degrees"></output></label>
 <input id="tilt" type="range" min="15" max="66" value="48" aria-label="지도 기울기">
-<button class="secondary" id="default">기본 설정으로 복원</button></section>
-<div id="legend" class="paper" hidden><b>해발 고도</b><span>등고선 5 m</span><div></div><div><span>65 m</span><span>80 m</span><span>95 m</span></div>
-<label>높이 강조 <button data-factor="1" class="active">1×</button><button data-factor="2">2×</button><button data-factor="3">3×</button></label></div>
+<button class="secondary" id="default"><span data-en="Restore defaults">기본 설정으로 복원</span></button></section>
+<div id="legend" class="paper" hidden><b><span data-en="Elevation">해발 고도</span></b><span><span data-en="5 m contours">등고선 5 m</span></span><div></div><div><span>65 m</span><span>80 m</span><span>95 m</span></div>
+<label><span data-en="Vertical scale">높이 강조</span> <button data-factor="1" class="active">1×</button><button data-factor="2">2×</button><button data-factor="3">3×</button></label></div>
 <div id="tools">
-<button id="north" class="paper" title="북쪽을 위로"><div><b>N</b><svg viewBox="0 0 24 32" aria-hidden="true"><path fill="#bc2541" d="M12 0 4 19 12 15 20 19Z"/><path fill="#74869a" d="M4 19 12 15 20 19 12 32Z"/></svg></div></button>
-<button id="rotate" class="paper" data-i="rotate" title="드래그로 회전"></button>
-<button id="fit" class="paper" data-i="fit" title="캠퍼스 전체 보기"></button>
-<div class="paper"><button id="in" data-i="plus" title="확대"></button><button id="out" data-i="minus" title="축소"></button></div>
+<button id="north" class="paper" data-en-title="Face north" title="북쪽을 위로"><div><b>N</b><svg viewBox="0 0 24 32" aria-hidden="true"><path fill="#bc2541" d="M12 0 4 19 12 15 20 19Z"/><path fill="#74869a" d="M4 19 12 15 20 19 12 32Z"/></svg></div></button>
+<button id="rotate" class="paper" data-i="rotate" data-en-title="Drag to rotate" title="드래그로 회전"></button>
+<button id="fit" class="paper" data-i="fit" data-en-title="Show full campus" title="캠퍼스 전체 보기"></button>
+<div class="paper"><button id="in" data-i="plus" data-en-title="Zoom in" title="확대"></button><button id="out" data-i="minus" data-en-title="Zoom out" title="축소"></button></div>
 </div>
 <nav id="filters" class="paper" aria-label="장소 분류"></nav>
-<footer><div id="scale"></div><div><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a> · <button id="credits">지도 정보</button></div></footer>
+<footer><div id="scale"></div><div><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a> · <button id="credits"><span data-en="About">지도 정보</span></button></div></footer>
 <dialog class="paper" id="guide">
-<h2>메디사이언스파크<button data-i="close" id="dismiss" title="닫기"></button></h2>
-<div id="tabs"><button>조작 방법</button><button>지도 정보</button></div>
+<h2><span data-en="MediScience Park">메디사이언스파크</span><button data-i="close" id="dismiss" data-en-title="Close" title="닫기"></button></h2>
+<div id="tabs"><button><span data-en="Controls">조작 방법</span></button><button><span data-en="About">지도 정보</span></button></div>
 <article>
-<h3>장소 찾기</h3>정몽구 미래의학관과 의료원본부의 호실을 누르면 상세 안내가 열립니다. 정몽구 미래의학관의 연결선은 328호와 실험실이 있는 내부순환로 쪽 윙, 306호가 있는 동화바이오관 쪽 윙을 각각 가리킵니다. 정확한 실내 위치는 현장 안내를 확인하세요. 건물이나 이름표를 누르거나 호실과 연구실 이름을 검색해 보세요. 도보 경로는 해당 건물까지 안내합니다. 건물의 옛 이름, 기관명이나 버스 번호로도 검색할 수 있습니다.
-<h3>이동과 확대</h3>지도를 끌어 이동하고 휠이나 두 손가락으로 확대하세요. 모서리 네 개 모양의 버튼을 누르면 캠퍼스 전체가 보입니다.
-<h3>회전과 기울기</h3>오른쪽 버튼으로 끌거나 회전 도구를 켜세요. 터치 화면에서는 두 손가락을 돌려 방향을 조절합니다. 기울기는 지도 표시 설정에서 조절할 수 있습니다.
-<h3>지형과 경로</h3>지형 모드에서 지면을 누르면 추정 해발 고도를 볼 수 있습니다. 장소 정보에서 도보 경로를 열고 출발지와 도착지를 선택하세요. 처음에는 경로가 잘 보이도록 2D로 전환됩니다. 그래프를 짚으면 지도에 해당 지점이 표시됩니다.
-<h3>단축키</h3>검색 /　회전 Q · E　확대와 축소 + · −　닫기 Esc
+<h3><span data-en="Finding a place">장소 찾기</span></h3><span data-en="Select a room for details. Wing A faces the Inner Ring Road and includes Room 328 and the third-floor lab. Wing B faces Dongwha Bio Hall and includes Room 306. Check indoor signs for exact room locations. Search by building, room, lab, former name, institution or bus number. Walking routes end at the building.">정몽구 미래의학관과 의료원본부의 호실을 누르면 상세 안내가 열립니다. 정몽구 미래의학관의 연결선은 328호와 실험실이 있는 내부순환로 쪽 A윙, 306호가 있는 동화바이오관 쪽 B윙을 각각 가리킵니다. 정확한 실내 위치는 현장 안내를 확인하세요. 건물이나 이름표를 누르거나 호실과 연구실 이름을 검색해 보세요. 도보 경로는 해당 건물까지 안내합니다. 건물의 옛 이름, 기관명이나 버스 번호로도 검색할 수 있습니다.</span>
+<h3><span data-en="Moving and zooming">이동과 확대</span></h3><span data-en="Drag to pan. Scroll or pinch to zoom. Use the four-corner button to see the entire campus.">지도를 끌어 이동하고 휠이나 두 손가락으로 확대하세요. 모서리 네 개 모양의 버튼을 누르면 캠퍼스 전체가 보입니다.</span>
+<h3><span data-en="Rotation and tilt">회전과 기울기</span></h3><span data-en="Right-drag or enable the rotation tool. On a touchscreen, twist with two fingers. Adjust tilt in map settings.">오른쪽 버튼으로 끌거나 회전 도구를 켜세요. 터치 화면에서는 두 손가락을 돌려 방향을 조절합니다. 기울기는 지도 표시 설정에서 조절할 수 있습니다.</span>
+<h3><span data-en="Terrain and routes">지형과 경로</span></h3><span data-en="Select the ground in Terrain mode to see estimated elevation. Open a walking route from a place and select the start and destination. Routes open in 2D. Point at the graph to locate a section of the route.">지형 모드에서 지면을 누르면 추정 해발 고도를 볼 수 있습니다. 장소 정보에서 도보 경로를 열고 출발지와 도착지를 선택하세요. 처음에는 경로가 잘 보이도록 2D로 전환됩니다. 그래프를 짚으면 지도에 해당 지점이 표시됩니다.</span>
+<h3><span data-en="Keyboard shortcuts">단축키</span></h3><span data-en="Search /　Rotate Q · E　Zoom + · −　Close Esc">검색 /　회전 Q · E　확대와 축소 + · −　닫기 Esc</span>
 </article>
 <article hidden>
-<h3>고려대학교 정릉캠퍼스</h3>서울특별시 성북구 정릉로 161<br>건물 네 곳과 주변 지점을 표시한 비공식 안내 지도입니다. 건물 외관과 높이, 조경, 주변 건물과 도로는 단순화했습니다. 중앙 광장과 입구는 위치를 설명하기 위해 붙인 이름입니다.
-<h3>도보 경로</h3>출입 위치와 보행 연결은 추정치입니다. 도보 시간은 분당 70 m를 기준으로 계산하며, 계단과 통행 제한, 공사 상황은 반영하지 않습니다. 현장 표지를 우선 확인하세요.
-<h3>지도 자료</h3>
-건물과 도로 배치는 <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>의 <a href="https://www.openstreetmap.org/#map=18/37.6091/127.0006">정릉동 지도</a>를 가공했습니다. <a id="download" download="jeongneung-map.json">가공한 공간 데이터 받기</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a>
-<p>고도는 <a href="https://data.seoul.go.kr/dataList/OA-22241/F/1/datasetView.do">서울시 공개 등고선·표고점</a>에서 보간했습니다. 국토지리정보원 2023년 수치지형도를 바탕으로 건물 부지와 운동장 일부를 평탄화했습니다.</p>
-<p>건물 안내는 <a href="https://www.kumc.or.kr/seasonPress/KUMM_vol29/kumm41.jsp">고려대의료원</a>, <a href="https://junglim.com/korea-university-mediscience-park-chung-mongkoo-future-medicine-building/">정림건축</a>, <a href="https://kistar.korea.ac.kr/sub1_6.php">KI-STAR</a>를 참고했습니다. 화면 구성은 <a href="https://taehyeonglim.github.io/hanyang-campus-3d/">한양대 3D 지도</a>를 참고했습니다.</p>
-<details><summary>Three.js 라이선스</summary><pre>LICENSE</pre></details>
+<h3><span data-en="Korea University, Jeongneung Campus">고려대학교 정릉캠퍼스</span></h3><span data-en="161 Jeongneung-ro, Seongbuk-gu, Seoul">서울특별시 성북구 정릉로 161</span><br><span data-en="This unofficial map shows four buildings and nearby landmarks. Buildings, heights, landscaping and roads are simplified. The plaza and entrance names are for orientation.">건물 네 곳과 주변 지점을 표시한 비공식 안내 지도입니다. 건물 외관과 높이, 조경, 주변 건물과 도로는 단순화했습니다. 중앙 광장과 입구는 위치를 설명하기 위해 붙인 이름입니다.</span>
+<h3><span data-en="Walking routes">도보 경로</span></h3><span data-en="Entrances and walking paths are estimated. Walking times assume 70 m per minute and exclude stairs, access restrictions and construction. Follow posted signs.">출입 위치와 보행 연결은 추정치입니다. 도보 시간은 분당 70 m를 기준으로 계산하며, 계단과 통행 제한, 공사 상황은 반영하지 않습니다. 현장 표지를 우선 확인하세요.</span>
+<h3><span data-en="Map data">지도 자료</span></h3>
+<span data-en="Buildings and roads adapted from">건물과 도로 배치는</span> <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a><span data-en=" on">의</span> <a href="https://www.openstreetmap.org/#map=18/37.6091/127.0006"><span data-en="the Jeongneung map">정릉동 지도</span></a><span data-en=".">를 가공했습니다.</span> <a id="download" download="jeongneung-map.json"><span data-en="Download the adapted map data">가공한 공간 데이터 받기</span></a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a>
+<p><span data-en="Elevations interpolated from">고도는</span> <a href="https://data.seoul.go.kr/dataList/OA-22241/F/1/datasetView.do"><span data-en="Seoul’s contour and spot elevation data">서울시 공개 등고선·표고점</span></a><span data-en=". Based on the National Geographic Information Institute’s 2023 topographic map, parts of the building sites and sports field were leveled.">에서 보간했습니다. 국토지리정보원 2023년 수치지형도를 바탕으로 건물 부지와 운동장 일부를 평탄화했습니다.</span></p>
+<p><span data-en="Building information from">건물 안내는</span> <a href="https://www.kumc.or.kr/seasonPress/KUMM_vol29/kumm41.jsp"><span data-en="Korea University Medicine">고려대의료원</span></a>, <a href="https://junglim.com/korea-university-mediscience-park-chung-mongkoo-future-medicine-building/"><span data-en="Junglim Architecture">정림건축</span></a>, <a href="https://kistar.korea.ac.kr/sub1_6.php">KI-STAR</a><span data-en=". Interface inspired by">를 참고했습니다. 화면 구성은</span> <a href="https://taehyeonglim.github.io/hanyang-campus-3d/"><span data-en="the Hanyang University 3D map">한양대 3D 지도</span></a><span data-en=".">를 참고했습니다.</span></p>
+<details><summary><span data-en="Three.js license">Three.js 라이선스</span></summary><pre>LICENSE</pre></details>
 </article>
 </dialog>
 <noscript>이 지도는 자바스크립트가 필요합니다.</noscript>
