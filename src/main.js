@@ -1,6 +1,7 @@
 import {places,rooms,byId,nodes,streets,groups,altitude,pathBetween,samplePath,clamp} from './data'
 import {supported,view,mobile,render,project,resize,scale,drawRoute,pick,highlight} from './world'
 import {icon} from './icons'
+import {initGuides,layoutGuides,overview} from './room-guides'
 import footprints from './footprints.json'
 const $=id=>document.getElementById(id),all=q=>[...document.querySelectorAll(q)]
 const on=(id,fn)=>$(id).onclick=fn
@@ -52,8 +53,13 @@ function label(p,rects){
 function update(){
   frame=0;render()
   const rects=all('#searchbox,#top,#tools,#filters,#legend,#panel,footer').filter(el=>el.offsetWidth).map(el=>el.getBoundingClientRect())
+  const showRooms=!selected&&!trip&&$('names').checked&&$('results').hidden
+  const shown=layoutGuides(rects,showRooms,category,$('alt').checked)
   if(selected)label(byId[selected],rects)
-  places.filter(p=>p.id!==selected).forEach(p=>label(p,rects))
+  for(const p of places){
+    if(shown.has(p.id))p.el.hidden=true
+    else if(p.id!==selected)label(p,rects)
+  }
   if(trip)updateTrip()
   $('north').firstChild.style.transform='rotate('+view.yaw+'rad)'
   const m=[100,50,20,10,5,2,1].find(m=>m*scale()<=108)||1
@@ -224,7 +230,8 @@ function mode(name){
 function fit(){
   view.yaw%=2*Math.PI
   if(Math.abs(view.yaw-initial.yaw)>Math.PI)view.yaw-=Math.sign(view.yaw-initial.yaw)*Math.PI*2
-  fly({x:category===3?-78:initial.x,z:category===3?108:initial.z,zoom:category===3?1.2:1,yaw:view.mode==='2d'?0:category===3?.04:initial.yaw,pitch:initial.pitch})
+  const home=overview(initial)
+  fly({x:category===3?-78:home.x,z:category===3?108:home.z,zoom:category===3?1.2:1,yaw:view.mode==='2d'?0:category===3?.04:initial.yaw,pitch:initial.pitch})
 }
 function showGuide(tab){
   all('article').forEach((a,i)=>a.hidden=i!==tab)
@@ -252,7 +259,7 @@ function initOptions(){
   on('default',()=>{
     $('names').checked=$('alt').checked=true;$('contour').checked=false
     all('[data-factor]').forEach(b=>b.classList.toggle('active',b.dataset.factor==='1'))
-    closePanel();setCategory(0);Object.assign(view,initial);mode(initial.mode);setRotate(false);$('options').hidden=true
+    closePanel();setCategory(0);Object.assign(view,initial,overview(initial));mode(initial.mode);setRotate(false);$('options').hidden=true
   })
 }
 function setRotate(next){
@@ -327,12 +334,21 @@ function key(e){
   if('qe'.includes(e.key.toLowerCase())){motion++;view.yaw+=e.key.toLowerCase()==='q'?-.16:.16;refresh()}
   if(['+','=','-'].includes(e.key))zoom(e.key==='-'?.82:1.22)
 }
+let previousHome=overview(initial)
+function resizeMap(){
+  const atHome=view.zoom===1&&!selected&&!trip&&Math.hypot(view.x-previousHome.x,view.z-previousHome.z)<.01
+  resize()
+  previousHome=overview(initial)
+  if(atHome)Object.assign(view,previousHome)
+  if(trip)frameRoute()
+  refresh()
+}
 function initMap(){
   map.onpointerdown=pointerDown;map.onpointermove=pointerMove;map.onpointerup=pointerUp
   map.onpointercancel=e=>fingers.delete(e.pointerId)
   map.onpointerleave=()=>$('tip').hidden=true;map.oncontextmenu=e=>e.preventDefault()
   map.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(-clamp(e.deltaY,-180,180)*.0025),e.x,e.y)},{passive:false})
-  window.addEventListener('resize',()=>{resize();if(trip)frameRoute();refresh()})
+  window.addEventListener('resize',resizeMap)
   window.addEventListener('keydown',key)
   on('in',()=>zoom(1.28));on('out',()=>zoom(1/1.28))
   on('north',()=>fly({yaw:Math.round(view.yaw/Math.PI/2)*Math.PI*2}))
@@ -341,6 +357,8 @@ function initMap(){
   all('[data-mode]').forEach(b=>b.onclick=()=>{mode(b.dataset.mode);if(view.mode==='2d')view.yaw=0})
 }
 initButtons();initGuide();initOptions();initMap()
+initGuides($('labels'),select,badge,elevation)
+Object.assign(view,previousHome)
 on('clear',closeSearch);on('menu',()=>$('results').hidden?search():closeSearch())
 query.onfocus=query.oninput=search
 query.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)$('results').querySelector('button')?.click()}

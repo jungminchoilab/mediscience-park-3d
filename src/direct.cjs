@@ -11,7 +11,7 @@ for(const enabled of [true,false]){
  await p.waitForTimeout(1400)
  if(enabled)await p.screenshot({path:'final.jpg',quality:94})
  if(enabled)await p.mouse.click(513,324)
- else await p.locator('.pin').first().tap()
+ else await p.locator('[data-building="future"] .guide-title').tap()
  await p.locator('#route').waitFor()
  assert.match(await p.locator('#panel').innerText(),/정몽구/)
  await p.locator('#route').tap()

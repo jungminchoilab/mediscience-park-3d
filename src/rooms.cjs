@@ -40,12 +40,30 @@ async function verifySearch(page,width){
   assert.equal(await page.locator('.room-pin').count(),0)
   assert(await page.locator('#panel').evaluate(el=>el.scrollWidth<=el.clientWidth),width)
 }
+async function verifyOverview(page){
+  const rows=page.locator('.guide-room:visible')
+  await rows.first().waitFor()
+  assert.equal(await rows.count(),4)
+  for(const i of [0,2,4,3]){
+    const [,building,location,name]=checks[i]
+    const row=rows.filter({hasText:location})
+    const group=page.locator('.room-guide').filter({hasText:location})
+    assert((await group.locator('.guide-title').innerText()).includes(building))
+    assert.equal(await row.locator('span').innerText(),name)
+    await row.click()
+    assert.equal(await page.locator('.directory .match dt').innerText(),location)
+    assert.equal(await page.locator('.directory .match dd').innerText(),name)
+    await page.locator('#close').click()
+    await rows.first().waitFor()
+  }
+}
 async function run(browser,width,height){
   const page=await browser.newPage({viewport:{width,height},reducedMotion:'reduce'})
   page.setDefaultTimeout(8000)
   const errors=[]
   page.on('pageerror',e=>errors.push(e.message))
   await page.goto(url)
+  await verifyOverview(page)
   for(const item of checks)await verifyRoom(page,item)
   await verifySearch(page,width)
   await verifyRoom(page,checks[0])
