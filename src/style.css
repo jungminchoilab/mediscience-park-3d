@@ -34,6 +34,20 @@ kbd{background:white;border:1px solid #dde3e9;border-radius:5px;width:22px;text-
 #results{margin-top:12px;overflow:auto;max-height:calc(100dvh - 260px)}
 #results button,.row{gap:11px;justify-content:start;text-align:left;padding:10px 6px;width:100%}
 #results small{margin-left:auto;color:var(--sub)}
+#results span small{display:block;margin-top:2px;font-size:12px;font-weight:500}
+.directory{margin:13px 0 0;user-select:text}
+.directory>div{display:flex;align-items:center;padding:8px 10px;gap:12px;background:#f3f5f8}
+.directory>div:first-child{border-radius:10px 10px 0 0}
+.directory>div:last-child{border-radius:0 0 10px 10px}
+.directory>div:only-child{border-radius:10px}
+.directory>div+div{border-top:1px solid #fff}
+.directory dt{min-width:60px;font-weight:700;color:var(--wine);font-size:13px}
+.directory dd{margin:0;font-size:14px;font-weight:650}
+.directory .match{color:var(--wine);background:#fbe8ef;box-shadow:inset 3px 0 var(--wine)}
+.pin:has(.room-pin){display:grid;grid-template-columns:auto 1fr;gap:2px 6px;border-radius:15px;padding:6px 12px 6px 8px}
+.pin:has(.room-pin) .badge{grid-row:span 2}
+.pin:has(.room-pin) small{display:none}
+.room-pin{grid-column:2;font-size:12px;line-height:1.4;font-weight:550}
 #top{top:var(--p);right:var(--p);gap:10px}
 .modes{padding:4px;gap:1px}
 .modes button{padding:0 13px;height:calc(var(--size) - 10px);font-size:15px}

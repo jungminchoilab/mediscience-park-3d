@@ -15,8 +15,16 @@ export const streets = [
   'stop buswalk steps entry walk lot south park front truth','entry side3 side2 garden',
   'future corner garden plaza court stair east bio','plaza side side2','side stair landing join lot','join hq'
 ]
+export const rooms = {
+  future: [
+    {location:'328호',name:'choi Lab'},
+    {location:'306호',name:'학생 연구실'},
+    {location:'3층 A윙',name:'실험실'}
+  ],
+  hq: [{location:'228호',name:'학생 연구실'}]
+}
 export const places = [
-  ['future','정몽구 미래의학관',1,-103,26,28,'flask','백신혁신센터 호림관 정몽구미래의학관','두 동이 중앙 광장을 감싸는 연구동입니다. 백신혁신센터는 5층에 있습니다.','https://vick.korea.ac.kr/kr/intro/contact.html'],
+  ['future','정몽구 미래의학관',1,-103,26,28,'flask','백신혁신센터 호림관 정몽구관','두 동이 중앙 광장을 감싸는 연구동입니다. 백신혁신센터는 5층에 있습니다.','https://vick.korea.ac.kr/kr/intro/contact.html'],
   ['bio','동화바이오관',1,-29,68,31,'dna','정의관 여성의학사연구소 출판문화원','바이오 기업과 연구기관이 입주해 있습니다. 여성의학사연구소는 526호에 있습니다.','https://www.kumc.or.kr/kr/institution/medical-research/tenant/intro.do'],
   ['hq','의료원본부',2,-84,102,21,'office','고려대학교의료원 정보관 보건과학정보관 본관 원격강의실','중앙 광장 남쪽의 유리 외벽 건물입니다. 의료원 행정 부서와 원격강의실이 있습니다.','https://www.kumc.or.kr/'],
   ['truth','진리관',1,-32,116,19,'cap','고려사이버대학교 반도체 KI-STAR','동화바이오관 남쪽에 자리한 교육동입니다. 고려사이버대학교 정릉캠퍼스와 KI-STAR 센터가 있습니다.','https://kistar.korea.ac.kr/sub1_6.php'],

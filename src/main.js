@@ -1,4 +1,4 @@
-import {places,byId,nodes,streets,groups,altitude,pathBetween,samplePath,clamp} from './data'
+import {places,rooms,byId,nodes,streets,groups,altitude,pathBetween,samplePath,clamp} from './data'
 import {supported,view,mobile,render,project,resize,scale,drawRoute,pick,highlight} from './world'
 import {icon} from './icons'
 import footprints from './footprints.json'
@@ -81,21 +81,36 @@ function closeSearch(){
   $('results').hidden=true;query.value='';query.blur();$('clear').hidden=true
   document.querySelector('kbd').hidden=false;refresh()
 }
+const normalize=s=>s.toLowerCase().replace(/[\s·-]/g,'').replace('의료원본후','의료원본부')
+function roomMatches(p,text){
+  if(!text||!rooms[p.id])return []
+  const names=[p.name,...p.alias.split(' ')].map(normalize)
+  const prefix=names.find(name=>text.startsWith(name))
+  const term=prefix?text.slice(prefix.length):text
+  if(!term)return []
+  return rooms[p.id].filter(({location,name})=>
+    normalize(location+name).includes(term)||normalize(name+location).includes(term))
+}
+function result(p,room){
+  const b=document.createElement('button')
+  const title=room?'<span>'+room.name+'<small>'+p.name+' · '+room.location+'</small></span>':p.name+'<small>'+groups[p.group][0]+'</small>'
+  b.innerHTML=badge(p)+title
+  b.onclick=()=>select(p.id,room)
+  $('results').append(b)
+}
 function search(){
-  const normalize=s=>s.toLowerCase().replace(/[\s·-]/g,'')
   const text=normalize(query.value),results=$('results')
   results.hidden=false;results.replaceChildren();$('clear').hidden=false
   $('options').hidden=true;document.querySelector('kbd').hidden=true
   for(const p of places){
-    if(!normalize(p.name+p.alias+groups[p.group][0]).includes(text))continue
-    const b=document.createElement('button')
-    b.innerHTML=badge(p)+p.name+'<small>'+groups[p.group][0]+'</small>'
-    b.onclick=()=>select(p.id);results.append(b)
+    if(normalize(p.name+p.alias+groups[p.group][0]).includes(text))result(p)
+    for(const room of roomMatches(p,text))result(p,room)
   }
   if(!results.children.length)results.innerHTML='<p>일치하는 장소가 없습니다. 다른 이름으로 검색해 보세요.</p>'
   refresh()
 }
 function closePanel(){
+  if(selected)byId[selected].el.querySelector('.room-pin')?.remove()
   panel.hidden=true;selected='';trip=null;marker=null;highlight('')
   $('tip').hidden=true;drawRoute([])
   all('.endpoint,.marker').forEach(el=>el.remove());refresh()
@@ -115,14 +130,28 @@ function focusAt(x,z,zoom){
   const a=view.yaw
   fly({x:x-dx*Math.cos(a)+dy*Math.sin(a),z:z+dx*Math.sin(a)+dy*Math.cos(a),zoom})
 }
-function select(id){
+function directory(id,room){
+  if(!rooms[id])return ''
+  const rows=rooms[id].map(item=>
+    '<div class="'+(item===room?'match':'')+'"><dt>'+item.location+'</dt><dd>'+item.name+'</dd></div>')
+  return '<dl class="directory" aria-label="호실 안내">'+rows.join('')+'</dl>'
+}
+function markRoom(p,room){
+  const tag=document.createElement('span')
+  tag.className='room-pin'
+  tag.textContent=room.location+' · '+room.name
+  p.el.append(tag)
+}
+function select(id,room){
   closeSearch();closePanel();$('options').hidden=true
   if(category&&byId[id].group!==category)setCategory(0)
   const p=byId[id];selected=id;highlight(id);panel.hidden=false
+  if(room)markRoom(p,room)
   const link=p.url?'<a class="secondary" href="'+p.url+'" target="_blank" rel="noopener">기관 안내 '+icon('external')+'</a>':''
   panel.innerHTML='<h2>'+badge(p)+p.name+button('close','닫기','close')+'</h2>'+
-    '<small>'+groups[p.group][0]+'　·　지면 고도 약 '+elevation(p)+'</small><p>'+p.desc+'</p>'+
+    '<small>'+groups[p.group][0]+'　·　지면 고도 약 '+elevation(p)+'</small>'+directory(id,room)+'<p>'+p.desc+'</p>'+
     '<div class="actions"><button class="primary" id="route">'+icon('route')+'도보 경로</button>'+link+'</div>'
+  panel.scrollTop=0
   on('close',()=>{closePanel();fit()})
   on('route',()=>route(id==='stop'?'hq':'stop',id))
   focusAt(p.x,p.z,mobile()?1.46:1.62)
